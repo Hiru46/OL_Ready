@@ -1,0 +1,23 @@
+{
+  "name": "ol-ready",
+  "version": "1.0.0",
+  "description": "OL Ready - O-Level Exam Preparation Web Platform",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "npm run build --prefix frontend",
+    "start": "node backend/server.js",
+    "dev:backend": "npm run dev --prefix backend",
+    "dev:frontend": "npm run dev --prefix frontend"
+  },
+  "keywords": [
+    "o-level",
+    "sri-lanka",
+    "exam-preparation",
+    "react",
+    "nodejs",
+    "express"
+  ],
+  "author": "Hiru46",
+  "license": "ISC"
+}
