@@ -119,6 +119,14 @@ export default function Home() {
               ප්‍රශ්නපත්‍ර බලන්න
             </Button>
             <Button
+              variant="contained"
+              size="large"
+              sx={{ backgroundColor: '#7B1FA2', '&:hover': { backgroundColor: '#6A1B9A' }, color: 'white' }}
+              onClick={() => navigate('/learn')}
+            >
+              📚 ඉගෙනීමේ ද්‍රව්‍ය (Short Notes)
+            </Button>
+            <Button
               variant="outlined"
               size="large"
               className="border-primary text-primary"

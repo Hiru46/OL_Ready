@@ -1,4 +1,4 @@
-import { AppBar, Toolbar, Button, Container, Menu, MenuItem } from '@mui/material'
+import { AppBar, Toolbar, Button, Container, Menu, MenuItem, Box } from '@mui/material'
 import MenuIcon from '@mui/icons-material/Menu'
 import { Link, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
@@ -38,6 +38,11 @@ export default function Navbar() {
             <Link to="/past-papers">
               <Button color="inherit" className="hover:bg-blue-700">
                 අතීත පරීක්ෂා
+              </Button>
+            </Link>
+            <Link to="/learn">
+              <Button color="inherit" className="hover:bg-blue-700">
+                📚 ඉගෙනීම
               </Button>
             </Link>
             <Link to="/dashboard">
@@ -92,6 +97,56 @@ export default function Navbar() {
             <MenuIcon />
           </Button>
         </Toolbar>
+
+        {/* Mobile Navigation Menu */}
+        {mobileMenuOpen && (
+          <Box className="md:hidden pb-4 flex flex-col gap-2 border-t border-white/20 pt-2">
+            <Button
+              color="inherit"
+              fullWidth
+              sx={{ justifyContent: 'flex-start' }}
+              onClick={() => {
+                navigate('/')
+                setMobileMenuOpen(false)
+              }}
+            >
+              මුල් පිටුව
+            </Button>
+            <Button
+              color="inherit"
+              fullWidth
+              sx={{ justifyContent: 'flex-start' }}
+              onClick={() => {
+                navigate('/past-papers')
+                setMobileMenuOpen(false)
+              }}
+            >
+              අතීත පරීක්ෂා
+            </Button>
+            <Button
+              color="inherit"
+              fullWidth
+              sx={{ justifyContent: 'flex-start', fontWeight: 'bold' }}
+              onClick={() => {
+                navigate('/learn')
+                setMobileMenuOpen(false)
+              }}
+            >
+              📚 ඉගෙනීමේ ද්‍රව්‍ය (Short Notes)
+            </Button>
+            <Button
+              color="inherit"
+              fullWidth
+              sx={{ justifyContent: 'flex-start' }}
+              onClick={() => {
+                navigate('/dashboard')
+                setMobileMenuOpen(false)
+              }}
+            >
+              පුටුව විශ්ලේෂණ
+            </Button>
+          </Box>
+        )}
       </Container>
     </AppBar>
   )

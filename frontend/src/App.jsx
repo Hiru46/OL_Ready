@@ -8,6 +8,8 @@ import PracticePage from './pages/PracticePage'
 import ResultsPage from './pages/ResultsPage'
 import Dashboard from './pages/Dashboard'
 import PastPapersPage from './pages/PastPapersPage'
+import LearningHub from './pages/LearningHub'
+import SubjectLearningPage from './pages/SubjectLearningPage'
 import './App.css'
 
 const theme = createTheme({
@@ -42,6 +44,8 @@ function App() {
               <Route path="/results/:resultId" element={<ResultsPage />} />
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/past-papers" element={<PastPapersPage />} />
+              <Route path="/learn" element={<LearningHub />} />
+              <Route path="/learn/:subjectCode" element={<SubjectLearningPage />} />
             </Routes>
           </main>
           <Footer />
