@@ -162,9 +162,9 @@ export default function Home() {
             <Card className="text-center shadow-lg">
               <CardContent>
                 <Typography variant="h4" className="font-bold text-primary">
-                  {localPaperQuestionCount}+
+                  {papers.reduce((sum, p) => sum + (p.questionCount || 0), 0) + localPaperQuestionCount}+
                 </Typography>
-                <Typography className="text-gray-600">පිළිතුරු ක්ෂේත්‍ර</Typography>
+                <Typography className="text-gray-600">ප්‍රශ්න සහ පිළිතුරු</Typography>
               </CardContent>
             </Card>
           </Grid>

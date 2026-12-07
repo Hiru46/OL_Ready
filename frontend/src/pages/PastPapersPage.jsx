@@ -3,13 +3,10 @@ import {
   Grid,
   Card,
   CardContent,
-  CardHeader,
   Typography,
   Box,
   Button,
   Chip,
-  Tabs,
-  Tab,
   Accordion,
   AccordionSummary,
   AccordionDetails,
@@ -44,6 +41,7 @@ export default function PastPapersPage() {
   const [paperQuestions, setPaperQuestions] = useState({})
   const [questionsLoading, setQuestionsLoading] = useState({})
   const [selectedYear, setSelectedYear] = useState('all')
+  const [showAnswersByPaper, setShowAnswersByPaper] = useState({})
 
   useEffect(() => {
     fetchAllPapers()
@@ -69,7 +67,6 @@ export default function PastPapersPage() {
   const handlePaperExpand = async (paperId) => {
     setExpandedPaper(expandedPaper === paperId ? null : paperId)
 
-    // Fetch questions if not already loaded
     if (!paperQuestions[paperId] && expandedPaper !== paperId) {
       try {
         setQuestionsLoading((prev) => ({ ...prev, [paperId]: true }))
@@ -90,6 +87,10 @@ export default function PastPapersPage() {
     }
   }
 
+  const toggleShowAnswers = (paperId) => {
+    setShowAnswersByPaper((prev) => ({ ...prev, [paperId]: !prev[paperId] }))
+  }
+
   const getYears = () => {
     const years = [...new Set(papers.map((p) => p.year))]
     return years.sort((a, b) => b - a)
@@ -98,7 +99,6 @@ export default function PastPapersPage() {
   const filteredPapers =
     selectedYear === 'all' ? papers : papers.filter((p) => p.year === parseInt(selectedYear))
 
-  // Group papers by subject and year
   const groupedBySubject = filteredPapers.reduce((acc, paper) => {
     const subjectName = paper.subject?.name || 'Unknown'
     if (!acc[subjectName]) {
@@ -130,7 +130,7 @@ export default function PastPapersPage() {
       case 'hard':
         return 'දුෂ්කර'
       default:
-        return 'නොවන්නට'
+        return 'සාමාන්‍ය'
     }
   }
 
@@ -163,7 +163,7 @@ export default function PastPapersPage() {
             අතීත පරීක්ෂා
           </Typography>
           <Typography variant="h6" className="text-gray-600">
-            සියලු විෂයන් සහ වසරවල ප්‍රශ්නපත්‍ර බ්‍රවුස් කරන්න
+            සියලු විෂයන් සහ වසරවල සම්පූර්ණ ප්‍රශ්නපත්‍ර, ලිඛිත පියවර උඩුගත කිරීම් සහ නිවැරදි පිළිතුරු
           </Typography>
         </Box>
 
@@ -194,7 +194,7 @@ export default function PastPapersPage() {
               variant="h5"
               className="font-bold text-gray-800 mb-4 pb-2 border-b-2 border-primary"
             >
-              සෘජුවම ඇතුළත් කළ ප්‍රශ්න පත්‍ර
+              සෘජුවම ඇතුළත් කළ ස්කෑන් කළ ප්‍රශ්න පත්‍ර (ලකුණු දීමේ පටිපාටිය සහිතයි)
             </Typography>
 
             <Grid container spacing={3}>
@@ -231,7 +231,8 @@ export default function PastPapersPage() {
                       <Box className="flex flex-wrap gap-2">
                         <Chip icon={<CalendarIcon />} label={`${paper.year}`} size="small" />
                         <Chip label={`${paper.durationMinutes} මිනිත්තු`} size="small" />
-                        <Chip label={`පිළිතුරු ${answerCount}`} size="small" />
+                        <Chip label={`ප්‍රශ්න ${answerCount}`} size="small" />
+                        <Chip label="පියවර හා ඡායාරූප උඩුගත කිරීම" size="small" color="success" variant="outlined" />
                       </Box>
 
                       <Typography variant="body2" className="text-gray-700 flex-grow">
@@ -243,7 +244,7 @@ export default function PastPapersPage() {
                           variant="contained"
                           onClick={() => navigate(`/practice/${paper.id}`)}
                         >
-                          පිළිතුරු දෙන්න
+                          පිළිතුරු දෙන්න / පිළිතුරු බලන්න
                         </Button>
                         <Button
                           component="a"
@@ -307,8 +308,7 @@ export default function PastPapersPage() {
                               {subject} - {paper.year} {paper.month && `(${paper.month})`}
                             </Typography>
                             <Typography variant="body2" className="text-gray-600">
-                              ප්‍රශ්නපත්‍ර {paper.paperNumber} • ක්‍රීඩා: {paper.totalMarks} • කාලය:
-                              {paper.durationMinutes} විනාඩි
+                              ප්‍රශ්නපත්‍ර {paper.paperNumber} • ප්‍රශ්න: {paper.questionCount || 40} • මුළු ලකුණු: {paper.totalMarks} • කාලය: {paper.durationMinutes} මිනිත්තු
                             </Typography>
                           </Box>
                           <Chip
@@ -331,7 +331,27 @@ export default function PastPapersPage() {
                           </Typography>
                         ) : (
                           <Box className="space-y-4">
-                            {paperQuestions[paper._id]?.map((question, index) => (
+                            <Box className="flex flex-wrap gap-2 justify-between items-center pb-3 border-b">
+                              <Button
+                                variant="contained"
+                                color="primary"
+                                onClick={() => navigate(`/practice/${paper._id}`)}
+                              >
+                                මෙම ප්‍රශ්නපත්‍රයට පිළිතුරු දෙන්න ({paperQuestions[paper._id]?.length || 0} ප්‍රශ්න)
+                              </Button>
+                              <Button
+                                variant={showAnswersByPaper[paper._id] ? 'contained' : 'outlined'}
+                                color="success"
+                                size="small"
+                                onClick={() => toggleShowAnswers(paper._id)}
+                              >
+                                {showAnswersByPaper[paper._id]
+                                  ? 'නිවැරදි පිළිතුරු සඟවන්න'
+                                  : 'නිවැරදි පිළිතුරු සහ පියවර පෙන්වන්න'}
+                              </Button>
+                            </Box>
+
+                            {paperQuestions[paper._id]?.map((question) => (
                               <Card key={question._id} className="bg-gray-50">
                                 <CardContent>
                                   <Box className="flex gap-4 mb-3">
@@ -345,7 +365,7 @@ export default function PastPapersPage() {
                                     </Box>
                                     <Box className="flex gap-2">
                                       <Chip
-                                        label={`${question.marks} ක්‍රීඩා`}
+                                        label={`${question.marks} ලකුණු`}
                                         size="small"
                                         variant="filled"
                                         color="primary"
@@ -380,23 +400,27 @@ export default function PastPapersPage() {
                                     </Box>
                                   )}
 
-                                  {question.correctAnswer && (
+                                  {showAnswersByPaper[paper._id] && question.correctAnswer && (
                                     <Box className="bg-green-50 p-3 rounded border border-green-200">
                                       <Typography className="font-semibold text-sm text-gray-700 mb-1">
-                                        ඩිනුවෝ පිළිතුර:
+                                        නිවැරදි පිළිතුර:
                                       </Typography>
-                                      <Typography className="text-sm text-gray-900">
+                                      <Typography className="text-sm text-gray-900 font-semibold">
                                         {question.correctAnswer}
                                       </Typography>
                                     </Box>
                                   )}
 
-                                  {question.explanation && (
+                                  {showAnswersByPaper[paper._id] && question.explanation && (
                                     <Box className="bg-amber-50 p-3 rounded mt-3 border border-amber-200">
                                       <Typography className="font-semibold text-sm text-gray-700 mb-1">
-                                        පැහැදිලි කිරීම:
+                                        පැහැදිලි කිරීම / විසඳුම් පියවර:
                                       </Typography>
-                                      <Typography className="text-sm text-gray-900">
+                                      <Typography
+                                        component="pre"
+                                        sx={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', m: 0 }}
+                                        className="text-sm text-gray-900"
+                                      >
                                         {question.explanation}
                                       </Typography>
                                     </Box>
@@ -414,7 +438,7 @@ export default function PastPapersPage() {
                               onClick={() => navigate(`/practice/${paper._id}`)}
                               className="mt-4"
                             >
-                              මෙම ප්‍රශ්නපත්‍රයට පිළිතුර දෙන්න
+                              මෙම ප්‍රශ්නපත්‍රයට පිළිතුරු දෙන්න
                             </Button>
                           </Box>
                         )}

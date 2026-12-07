@@ -4,67 +4,82 @@ import {
   Button,
   Card,
   CardContent,
+  Chip,
   CircularProgress,
+  Collapse,
   Container,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
+  Divider,
   FormControlLabel,
+  IconButton,
   LinearProgress,
+  Paper,
   Radio,
   RadioGroup,
   TextField,
   Typography,
 } from '@mui/material'
 import { useParams, useNavigate } from 'react-router-dom'
-import { useState, useEffect, useCallback } from 'react'
-import { getPaperById, getQuestionsByPaper } from '../services/api'
+import { useState, useEffect, useCallback, useMemo } from 'react'
+import { getPaperById, getQuestionsByPaper, submitPaperResult } from '../services/api'
 import TimerIcon from '@mui/icons-material/Timer'
 import CheckCircleIcon from '@mui/icons-material/CheckCircle'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
+import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined'
+import MenuBookIcon from '@mui/icons-material/MenuBook'
+import CloseIcon from '@mui/icons-material/Close'
 import { getLocalPaperById } from '../data/localPapers'
 import LocalPaperPractice from '../components/LocalPaperPractice'
+import PaperAnswerUploader from '../components/PaperAnswerUploader'
+import { loadPaperAttachmentsMap, savePaperAttachmentsMap } from '../utils/attachmentStorage'
 
 const legacyMockQuestions = {
   1: [
     {
       id: 1,
-      text: '"ස්වභාවධර්ම" කලා ගණනට අයත් කර ඇත්තේ කුමන භාගට අයින්ද?',
+      text: '"ස්වභාවධර්ම" කලා ගණනට අයත් කර ඇත්තේ කුමන භාගයට අයිතිද?',
       options: ['කණ්ඩය', 'සිතුවම්', 'සංවේදනයයි'],
       correctAnswer: 'සිතුවම්',
+      explanation: 'ස්වභාවධර්ම කලා ගණන සිතුවම් කලාවට අයත් වේ.',
       marks: 5,
       questionType: 'multiple_choice',
     },
     {
       id: 2,
       text: 'සිංහල ව්‍යාකරණයේ ගුණ නාම පදයට උදාහරණයක් වනුයේ:',
-      options: ['තරු', 'දුටුවෙත්', 'දුටුවෙතුන්'],
-      correctAnswer: 'තරු',
+      options: ['තරු', 'සුදු', 'දුටුවෙතුන්'],
+      correctAnswer: 'සුදු',
+      explanation: 'නාම පදයක ගුණ හෝ වර්ණ දක්වන "සුදු" ගුණ නාම පදයකි.',
       marks: 5,
       questionType: 'multiple_choice',
     },
     {
       id: 3,
-      text: 'වසුන්තර සරිතාවේ ප්‍රධාන චරිතය:',
-      options: ['කුමාරයා', 'හිතන්න', 'දූතයා'],
-      correctAnswer: 'කුමාරයා',
+      text: 'වෙස්සන්තර ජාතකයේ ප්‍රධාන චරිතය:',
+      options: ['වෙස්සන්තර රජු', 'හිතන්න', 'දූතයා'],
+      correctAnswer: 'වෙස්සන්තර රජු',
+      explanation: 'දාන පාරමිතාව පුරණ වෙස්සන්තර රජු ප්‍රධාන චරිතයයි.',
       marks: 5,
       questionType: 'multiple_choice',
     },
     {
       id: 4,
-      text: 'සිරි සුමංගල විලාසිනී කෙබඳු කෘතිය ද?',
-      options: ['කතා සඩුවකි', 'කාව්‍යකෘතිය', 'නාටකයකි'],
-      correctAnswer: 'කතා සඩුවකි',
+      text: 'සිරි සුමංගල විලාසිනී කෙබඳු කෘතියක්ද?',
+      options: ['දීඝ නිකාය අටුවාවකි', 'කාව්‍යකෘතිය', 'නාටකයකි'],
+      correctAnswer: 'දීඝ නිකාය අටුවාවකි',
+      explanation: 'බුද්ධඝෝෂ හිමියන්ගේ දීඝ නිකාය අටුවාව සුමංගල විලාසිනී වේ.',
       marks: 5,
       questionType: 'multiple_choice',
     },
     {
       id: 5,
-      text: 'බෝධිසත්ව කතා ගණනවත්:',
+      text: 'පන්සිය පනස් ජාතක පොතේ බෝධිසත්ව කතා ගණන ආසන්න වශයෙන්:',
       options: ['200', '500', '550'],
       correctAnswer: '550',
+      explanation: 'ජාතක කථා 547/550 ක් පන්සිය පනස් ජාතක පොතේ ඇතුළත්ය.',
       marks: 5,
       questionType: 'multiple_choice',
     },
@@ -75,6 +90,7 @@ const legacyMockQuestions = {
       text: 'What is the past tense of "run"?',
       options: ['ran', 'runned', 'running'],
       correctAnswer: 'ran',
+      explanation: '"Run" is an irregular verb; its past tense is "ran".',
       marks: 5,
       questionType: 'multiple_choice',
     },
@@ -83,6 +99,7 @@ const legacyMockQuestions = {
       text: 'Choose the correct sentence:',
       options: ['He go to school', 'He goes to school', 'He going to school'],
       correctAnswer: 'He goes to school',
+      explanation: 'Third-person singular subject "He" takes "goes" in present simple.',
       marks: 5,
       questionType: 'multiple_choice',
     },
@@ -91,6 +108,7 @@ const legacyMockQuestions = {
       text: 'Which word is a noun?',
       options: ['quickly', 'beautiful', 'happiness'],
       correctAnswer: 'happiness',
+      explanation: '"Happiness" is an abstract noun.',
       marks: 5,
       questionType: 'multiple_choice',
     },
@@ -99,6 +117,7 @@ const legacyMockQuestions = {
       text: 'What is the opposite of "rich"?',
       options: ['poor', 'happy', 'strong'],
       correctAnswer: 'poor',
+      explanation: 'Antonym of rich is poor.',
       marks: 5,
       questionType: 'multiple_choice',
     },
@@ -107,6 +126,7 @@ const legacyMockQuestions = {
       text: '"To make a long story short" means:',
       options: ['to shorten a story', 'to summarize briefly', 'to tell slowly'],
       correctAnswer: 'to summarize briefly',
+      explanation: 'It means giving the main point briefly.',
       marks: 5,
       questionType: 'multiple_choice',
     },
@@ -118,6 +138,7 @@ const isObjectIdLike = (value) => /^[a-f0-9]{24}$/i.test(value)
 const normalizeAnswer = (value) =>
   String(value || '')
     .trim()
+    .replace(/,/g, '')
     .replace(/\s+/g, ' ')
     .toLowerCase()
 
@@ -151,6 +172,11 @@ export default function PracticePage() {
   const [questions, setQuestions] = useState([])
   const [paper, setPaper] = useState(null)
   const [responses, setResponses] = useState({})
+  const [workingNotes, setWorkingNotes] = useState({})
+  const [attachments, setAttachments] = useState({})
+  const [attachmentsLoaded, setAttachmentsLoaded] = useState(false)
+  const [revealedQuestions, setRevealedQuestions] = useState({})
+  const [showAnswerKeyModal, setShowAnswerKeyModal] = useState(false)
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0)
   const [timeRemaining, setTimeRemaining] = useState(180 * 60)
   const [showSubmitDialog, setShowSubmitDialog] = useState(false)
@@ -158,6 +184,27 @@ export default function PracticePage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [isLegacyPaper, setIsLegacyPaper] = useState(false)
+
+  const isQuestionAnswered = useCallback(
+    (questionId) =>
+      Boolean(
+        String(responses[questionId] || '').trim() ||
+          String(workingNotes[questionId] || '').trim() ||
+          (attachments[questionId] && attachments[questionId].length > 0)
+      ),
+    [attachments, responses, workingNotes]
+  )
+
+  const answeredCount = useMemo(
+    () =>
+      questions.filter((q) => isQuestionAnswered(q._id || q.id)).length,
+    [isQuestionAnswered, questions]
+  )
+
+  const totalAttachmentCount = useMemo(
+    () => Object.values(attachments).reduce((sum, list) => sum + (list?.length || 0), 0),
+    [attachments]
+  )
 
   const handleSubmit = useCallback(() => {
     setSubmitted(true)
@@ -174,6 +221,8 @@ export default function PracticePage() {
         ...question,
         id: questionId,
         userAnswer,
+        workingText: workingNotes[questionId] || '',
+        attachments: attachments[questionId] || [],
         isCorrect,
         isManuallyReviewed,
       }
@@ -202,6 +251,19 @@ export default function PracticePage() {
       ? (obtainedMarks / autoGradableMarks) * 100
       : 0
 
+    // Save summary result to backend (non-blocking)
+    if (!isLegacyPaper && paper?._id) {
+      submitPaperResult({
+        paper: paper._id,
+        subject: typeof paper.subject === 'object' ? paper.subject?._id : paper.subject,
+        totalQuestions: enrichedQuestions.length,
+        correctAnswers,
+        totalMarks: paper.totalMarks || 100,
+        userResponses: responses,
+        duration: Math.max(0, (paper.durationMinutes || 180) * 60 - timeRemaining),
+      }).catch(() => {})
+    }
+
     navigate(`/results/result_${Date.now()}`, {
       state: {
         paperTitle: getDisplayTitle(paper, isLegacyPaper),
@@ -218,10 +280,21 @@ export default function PracticePage() {
         obtainedMarks,
         scorePercentage,
         userResponses: responses,
+        workingNotes,
+        attachmentsByQuestion: attachments,
         questions: enrichedQuestions,
       },
     })
-  }, [isLegacyPaper, navigate, paper, questions, responses])
+  }, [
+    attachments,
+    isLegacyPaper,
+    navigate,
+    paper,
+    questions,
+    responses,
+    timeRemaining,
+    workingNotes,
+  ])
 
   useEffect(() => {
     if (localPaper) {
@@ -235,9 +308,28 @@ export default function PracticePage() {
         setLoading(true)
         setError('')
         setResponses({})
+        setWorkingNotes({})
+        setRevealedQuestions({})
         setCurrentQuestionIndex(0)
         setShowSubmitDialog(false)
         setSubmitted(false)
+
+        const savedNotes = localStorage.getItem(`ol-ready:${paperId}:notes`)
+        if (savedNotes) {
+          try {
+            const parsed = JSON.parse(savedNotes)
+            setResponses(parsed.responses || {})
+            setWorkingNotes(parsed.workingNotes || {})
+          } catch {
+            // ignore corrupted storage
+          }
+        }
+
+        const loadedAtt = await loadPaperAttachmentsMap(paperId)
+        if (isMounted) {
+          setAttachments(loadedAtt || {})
+          setAttachmentsLoaded(true)
+        }
 
         if (!isObjectIdLike(paperId) && legacyMockQuestions[paperId]) {
           if (!isMounted) {
@@ -317,6 +409,19 @@ export default function PracticePage() {
   }, [localPaper, paperId])
 
   useEffect(() => {
+    if (localPaper || loading) return
+    localStorage.setItem(
+      `ol-ready:${paperId}:notes`,
+      JSON.stringify({ responses, workingNotes })
+    )
+  }, [loading, localPaper, paperId, responses, workingNotes])
+
+  useEffect(() => {
+    if (localPaper || !attachmentsLoaded) return
+    savePaperAttachmentsMap(paperId, attachments)
+  }, [attachments, attachmentsLoaded, localPaper, paperId])
+
+  useEffect(() => {
     if (localPaper || loading || submitted || questions.length === 0) {
       return
     }
@@ -349,6 +454,7 @@ export default function PracticePage() {
   const currentQuestion = questions[currentQuestionIndex]
   const currentQuestionId = currentQuestion?._id || currentQuestion?.id
   const userAnswer = responses[currentQuestionId] || ''
+  const isCurrentRevealed = Boolean(revealedQuestions[currentQuestionId])
 
   const handleAnswerChange = (value) => {
     if (!currentQuestionId) {
@@ -358,6 +464,22 @@ export default function PracticePage() {
     setResponses((currentResponses) => ({
       ...currentResponses,
       [currentQuestionId]: value,
+    }))
+  }
+
+  const handleWorkingChange = (value) => {
+    if (!currentQuestionId) return
+    setWorkingNotes((current) => ({
+      ...current,
+      [currentQuestionId]: value,
+    }))
+  }
+
+  const handleAttachmentsChange = (nextList) => {
+    if (!currentQuestionId) return
+    setAttachments((current) => ({
+      ...current,
+      [currentQuestionId]: nextList,
     }))
   }
 
@@ -399,21 +521,23 @@ export default function PracticePage() {
     if (currentQuestion.questionType === 'essay') {
       return (
         <TextField
+          label="අවසන් පිළිතුර / සාරාංශය"
           value={userAnswer}
           onChange={(event) => handleAnswerChange(event.target.value)}
-          placeholder="ඔබගේ පිළිතුර මෙහි ලියන්න"
+          placeholder="ඔබගේ පිළිතුර මෙහි ලියන්න (නැතහොත් පහතින් කඩදාසියේ ලියූ පිළිතුර උඩුගත කරන්න)"
           fullWidth
           multiline
-          minRows={8}
+          minRows={5}
         />
       )
     }
 
     return (
       <TextField
+        label="අවසන් පිළිතුර"
         value={userAnswer}
         onChange={(event) => handleAnswerChange(event.target.value)}
-        placeholder="ඔබගේ පිළිතුර මෙහි ලියන්න"
+        placeholder="ඔබගේ අවසන් පිළිතුර මෙහි ලියන්න"
         fullWidth
       />
     )
@@ -458,24 +582,51 @@ export default function PracticePage() {
     )
   }
 
+  const requiresStepsByType =
+    currentQuestion.questionType === 'essay' ||
+    currentQuestion.questionType === 'short_answer' ||
+    paper?.subject?.code === 'MATHS'
+
   return (
     <div className="bg-gray-50 min-h-screen py-10">
       <Container maxWidth="lg">
         <Box className="bg-white rounded-lg shadow-md p-6 mb-8">
           <div className="flex justify-between items-center mb-4 gap-4 flex-wrap">
             <Box>
+              <Button
+                size="small"
+                startIcon={<ArrowBackIcon />}
+                onClick={() => navigate('/past-papers')}
+                sx={{ mb: 1, p: 0 }}
+              >
+                අතීත පත්‍ර වෙත
+              </Button>
               <Typography variant="h5" className="font-bold">
                 {getDisplayTitle(paper, isLegacyPaper)}
               </Typography>
-              <Typography variant="body2" className="text-gray-600">
-                {paper?.durationMinutes || 180} මිනිත්තු
-              </Typography>
+              <Box className="flex flex-wrap gap-2 mt-1">
+                <Chip label={`${paper?.durationMinutes || 180} මිනිත්තු`} size="small" />
+                <Chip label={`පිළිතුරු ${answeredCount}/${questions.length}`} size="small" color="primary" variant="outlined" />
+                <Chip label={`උඩුගත පත්‍ර: ${totalAttachmentCount}`} size="small" variant="outlined" />
+              </Box>
             </Box>
-            <Box className="flex items-center gap-2 text-lg font-bold">
-              <TimerIcon className="text-red-500" />
-              <Typography className={timeRemaining < 600 ? 'text-red-500' : 'text-gray-900'}>
-                {formatTime(timeRemaining)}
-              </Typography>
+
+            <Box className="flex items-center gap-3 flex-wrap">
+              <Button
+                variant="outlined"
+                color="secondary"
+                size="small"
+                startIcon={<MenuBookIcon />}
+                onClick={() => setShowAnswerKeyModal(true)}
+              >
+                නිවැරදි පිළිතුරු සහ පියවර
+              </Button>
+              <Box className="flex items-center gap-2 text-lg font-bold">
+                <TimerIcon className="text-red-500" />
+                <Typography className={timeRemaining < 600 ? 'text-red-500' : 'text-gray-900'}>
+                  {formatTime(timeRemaining)}
+                </Typography>
+              </Box>
             </Box>
           </div>
 
@@ -489,9 +640,10 @@ export default function PracticePage() {
             />
           </div>
 
-          <div className="flex gap-2 flex-wrap">
+          <div className="flex gap-1.5 flex-wrap">
             {questions.map((question, index) => {
               const questionId = question._id || question.id
+              const answered = isQuestionAnswered(questionId)
 
               return (
                 <Button
@@ -499,16 +651,17 @@ export default function PracticePage() {
                   variant={currentQuestionIndex === index ? 'contained' : 'outlined'}
                   size="small"
                   onClick={() => setCurrentQuestionIndex(index)}
+                  sx={{ minWidth: 42, px: 1 }}
                   className={
-                    responses[questionId]
+                    answered
                       ? currentQuestionIndex === index
                         ? 'gradient-primary'
-                        : 'border-green-500'
+                        : 'border-green-500 text-green-700'
                       : ''
                   }
                 >
                   {question.questionNumber || index + 1}
-                  {responses[questionId] && <CheckCircleIcon fontSize="small" />}
+                  {answered && <CheckCircleIcon sx={{ fontSize: 13, ml: 0.4 }} />}
                 </Button>
               )
             })}
@@ -516,36 +669,92 @@ export default function PracticePage() {
         </Box>
 
         <Card className="question-card mb-8 shadow-lg">
-          <CardContent className="p-8">
-            <Typography variant="h6" className="font-bold text-gray-900 mb-4">
-              {currentQuestion.questionNumber || currentQuestionIndex + 1}. {currentQuestion.text}
-            </Typography>
+          <CardContent className="p-6 md:p-8">
+            <Box className="flex justify-between items-start gap-3 flex-wrap mb-4">
+              <Typography variant="h6" className="font-bold text-gray-900" sx={{ flex: 1 }}>
+                {currentQuestion.questionNumber || currentQuestionIndex + 1}. {currentQuestion.text}
+              </Typography>
 
-            <Box className="flex gap-3 flex-wrap mb-6">
-              <Typography variant="body2" className="text-gray-500">
-                ({currentQuestion.marks || 0} ලකුණු)
-              </Typography>
-              <Typography variant="body2" className="text-gray-500">
-                {currentQuestion.questionType === 'essay'
-                  ? 'විස්තරාත්මක පිළිතුර'
-                  : currentQuestion.questionType === 'short_answer'
-                    ? 'කෙටි පිළිතුර'
-                    : 'බහුවරණ'}
-              </Typography>
+              <Button
+                size="small"
+                color="warning"
+                variant={isCurrentRevealed ? 'contained' : 'outlined'}
+                startIcon={<LightbulbOutlinedIcon />}
+                onClick={() =>
+                  setRevealedQuestions((prev) => ({
+                    ...prev,
+                    [currentQuestionId]: !prev[currentQuestionId],
+                  }))
+                }
+              >
+                {isCurrentRevealed ? 'පිළිතුර සඟවන්න' : 'නිවැරදි පිළිතුර බලන්න'}
+              </Button>
+            </Box>
+
+            <Box className="flex gap-2 flex-wrap mb-6">
+              <Chip label={`${currentQuestion.marks || 0} ලකුණු`} size="small" color="primary" />
+              <Chip
+                label={
+                  currentQuestion.questionType === 'essay'
+                    ? 'විස්තරාත්මක පිළිතුර'
+                    : currentQuestion.questionType === 'short_answer'
+                      ? 'කෙටි පිළිතුර (පියවර සහිත)'
+                      : 'බහුවරණ'
+                }
+                size="small"
+                variant="outlined"
+              />
             </Box>
 
             {currentQuestion.questionType === 'essay' && (
               <Alert severity="info" className="mb-4">
-                මෙම ප්‍රශ්නය අතින් පරීක්ෂා කළ යුතු නිසා අවසානයේ ස්වයංක්‍රීය ලකුණු
-                ගණනයට ඇතුළත් නොවේ.
+                මෙම ප්‍රශ්නය සඳහා පියවර කඩදාසියක ලියා පහතින් ඡායාරූපය උඩුගත කරන්න. අවසානයේ ලකුණු දීමේ පටිපාටිය සමඟ සසඳා ස්වයං ලකුණු ලබාදිය හැක.
               </Alert>
             )}
 
             {renderQuestionInput()}
+
+            {/* Paper upload + steps working area for EVERY question */}
+            <PaperAnswerUploader
+              questionLabel={`ප්‍ර. ${currentQuestion.questionNumber || currentQuestionIndex + 1}`}
+              attachments={attachments[currentQuestionId] || []}
+              onAttachmentsChange={handleAttachmentsChange}
+              workingText={workingNotes[currentQuestionId] || ''}
+              onWorkingTextChange={handleWorkingChange}
+              defaultExpandedWorking={requiresStepsByType}
+            />
+
+            <Collapse in={isCurrentRevealed}>
+              <Alert
+                severity="success"
+                icon={<LightbulbOutlinedIcon />}
+                sx={{ mt: 2.5, borderRadius: 2 }}
+              >
+                <Typography variant="subtitle2" fontWeight="bold" gutterBottom>
+                  නිවැරදි පිළිතුර: {currentQuestion.correctAnswer}
+                </Typography>
+                {currentQuestion.explanation && (
+                  <Typography
+                    component="pre"
+                    variant="body2"
+                    sx={{
+                      whiteSpace: 'pre-wrap',
+                      fontFamily: '"Noto Sans Sinhala", monospace',
+                      fontSize: '13px',
+                      lineHeight: 1.65,
+                      m: 0,
+                      color: '#14532d',
+                    }}
+                  >
+                    {currentQuestion.explanation}
+                  </Typography>
+                )}
+              </Alert>
+            </Collapse>
           </CardContent>
         </Card>
 
-        <Box className="flex gap-4 justify-between">
+        <Box className="flex gap-4 justify-between flex-wrap">
           <Button
             variant="outlined"
             onClick={handlePrevious}
@@ -555,17 +764,16 @@ export default function PracticePage() {
             ← පෙර ප්‍රශ්නය
           </Button>
 
-          <div className="space-x-4">
-            {currentQuestionIndex === questions.length - 1 ? (
-              <Button
-                variant="contained"
-                size="large"
-                className="gradient-primary text-white px-8"
-                onClick={() => setShowSubmitDialog(true)}
-              >
-                පරීක්ෂණය අවසන්
-              </Button>
-            ) : (
+          <div className="flex gap-3 flex-wrap">
+            <Button
+              variant="outlined"
+              color="success"
+              onClick={() => setShowSubmitDialog(true)}
+            >
+              පරීක්ෂණය අවසන් කර ලකුණු බලන්න
+            </Button>
+
+            {currentQuestionIndex < questions.length - 1 && (
               <Button
                 variant="contained"
                 onClick={handleNext}
@@ -580,8 +788,8 @@ export default function PracticePage() {
         <Dialog open={showSubmitDialog} onClose={() => setShowSubmitDialog(false)}>
           <DialogTitle>පරීක්ෂණය අවසන් කරන්නද?</DialogTitle>
           <DialogContent>
-            <Typography className="mt-4">
-              පිළිතුරු සුරකින ලද බැවින්, අවසන් කළ පසු ප්‍රතිඵල පිටුවට යවනු ලැබේ.
+            <Typography className="mt-2">
+              ඔබ ප්‍රශ්න {answeredCount}/{questions.length} කට පිළිතුරු සපයා ඇත (උඩුගත කළ පත්‍ර පිටු: {totalAttachmentCount}). අවසන් කළ පසු සියලු නිවැරදි පිළිතුරු සහ පැහැදිලි කිරීම් සමඟ ප්‍රතිඵල පිටුවට යවනු ලැබේ.
             </Typography>
           </DialogContent>
           <DialogActions>
@@ -592,6 +800,73 @@ export default function PracticePage() {
               className="gradient-primary text-white"
             >
               අවසන් කරන්න
+            </Button>
+          </DialogActions>
+        </Dialog>
+
+        {/* Complete Answer Key Modal */}
+        <Dialog
+          open={showAnswerKeyModal}
+          onClose={() => setShowAnswerKeyModal(false)}
+          maxWidth="md"
+          fullWidth
+          scroll="paper"
+        >
+          <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Box>
+              <Typography variant="h6" fontWeight="bold">
+                📋 {getDisplayTitle(paper, isLegacyPaper)} — නිවැරදි පිළිතුරු සහ පියවර
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                ප්‍රශ්න {questions.length} සඳහා සම්පූර්ණ පිළිතුරු මාලාව
+              </Typography>
+            </Box>
+            <IconButton onClick={() => setShowAnswerKeyModal(false)}>
+              <CloseIcon />
+            </IconButton>
+          </DialogTitle>
+          <DialogContent dividers>
+            <Box className="space-y-3">
+              {questions.map((q, idx) => (
+                <Paper
+                  key={q._id || q.id}
+                  variant="outlined"
+                  sx={{ p: 2, borderRadius: 2, backgroundColor: '#f8fafc' }}
+                >
+                  <Box className="flex justify-between items-start gap-2 mb-1">
+                    <Typography variant="subtitle2" fontWeight="bold">
+                      {q.questionNumber || idx + 1}. {q.text}
+                    </Typography>
+                    <Chip label={`${q.marks || 0} ලකුණු`} size="small" color="primary" />
+                  </Box>
+                  <Typography variant="body2" sx={{ color: '#15803d', fontWeight: 'bold', mb: 0.5 }}>
+                    නිවැරදි පිළිතුර: {q.correctAnswer}
+                  </Typography>
+                  {q.explanation && (
+                    <>
+                      <Divider sx={{ my: 0.75 }} />
+                      <Typography
+                        component="pre"
+                        variant="body2"
+                        sx={{
+                          whiteSpace: 'pre-wrap',
+                          fontFamily: '"Noto Sans Sinhala", monospace',
+                          fontSize: '12.5px',
+                          color: '#334155',
+                          m: 0,
+                        }}
+                      >
+                        {q.explanation}
+                      </Typography>
+                    </>
+                  )}
+                </Paper>
+              ))}
+            </Box>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setShowAnswerKeyModal(false)} variant="contained">
+              වසන්න
             </Button>
           </DialogActions>
         </Dialog>
